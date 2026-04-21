@@ -4,4 +4,4 @@ sentence-transformers==4.1.0
 fastapi==0.115.12
 uvicorn==0.34.3
 requests==2.32.3
-python-dotenv==1.1.0
+python-dotenv==1.2.2
