@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多邻国APP自动答题Demo - FastAPI+ADB+EasyOCR</title>
+    <link rel="icon" type="image/png" href="icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fdf4fa',
+                            100: '#fbe9f5',
+                            200: '#f6d0ea',
+                            300: '#f0a7dd',
+                            400: '#e674cb',
+                            500: '#d841b2',
+                            600: '#be2f99',
+                            700: '#9c237e',
+                            800: '#7d1b66',
+                            900: '#651453',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans SC', 'sans-serif'],
+                        serif: ['Manrope', 'Noto Serif SC', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #fdf4fa 0%, #f8f1fc 100%);
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #d841b2 0%, #be2f99 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-gray-800">
+    <!-- Top Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 glass shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-2">
+                    <img src="icon.png" alt="多邻国APP自动答题" class="w-9 h-9">
+                    <span class="text-lg font-semibold gradient-text">多邻国APP自动答题</span>
+                </div>
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#features" class="text-gray-600 hover:text-brand-500 transition-colors">功能特点</a>
+                    <a href="#how-it-works" class="text-gray-600 hover:text-brand-500 transition-colors">工作原理</a>
+                    <a href="#installation" class="text-gray-600 hover:text-brand-500 transition-colors">安装指南</a>
+                    <a href="#faq" class="text-gray-600 hover:text-brand-500 transition-colors">常见问题</a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="https://github.com/Samge0/dlg_cv_demo" target="_blank" class="text-gray-600 hover:text-brand-500 transition-colors">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                        </svg>
+                    </a>
+                    <a href="#installation" class="bg-gradient-to-r from-brand-500 to-brand-600 text-white px-5 py-2 rounded-full font-medium hover:shadow-lg hover:shadow-brand-500/30 transition-all">
+                        立即开始
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="pt-32 pb-20 px-4">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center max-w-4xl mx-auto">
+                <div class="inline-block mb-4 px-4 py-2 bg-brand-50 rounded-full">
+                    <span class="text-white text-sm font-medium">🚀 基于 FastAPI + ADB + EasyOCR</span>
+                </div>
+                <h1 class="text-5xl md:text-6xl font-bold mb-6 text-gray-900 leading-tight">
+                    多邻国APP<span class="gradient-text">自动答题</span>
+                </h1>
+                <p class="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
+                    一个功能强大的自动化答题解决方案，支持中文和韩文OCR识别、语义相似度匹配、GPU加速等特性
+                </p>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <a href="#installation" class="w-full sm:w-auto bg-gradient-to-r from-brand-500 to-brand-600 text-white px-8 py-4 rounded-full font-medium text-lg hover:shadow-xl hover:shadow-brand-500/30 transition-all flex items-center justify-center">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        快速开始
+                    </a>
+                    <a href="https://github.com/Samge0/dlg_cv_demo" target="_blank" class="w-full sm:w-auto border-2 border-brand-500 text-white px-8 py-4 rounded-full font-medium text-lg hover:bg-brand-50 transition-all flex items-center justify-center">
+                        <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                        </svg>
+                        GitHub
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-20 px-4">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4 text-gray-900">功能特点</h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">强大的自动化答题能力，支持多种识别和匹配模式</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- Feature 1 -->
+                <div class="glass rounded-2xl p-6 hover:shadow-xl hover:shadow-brand-500/20 transition-shadow">
+                    <div class="w-12 h-12 bg-gradient-to-br from-brand-500 to-brand-600 rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-2 text-gray-900">OCR识别</h3>
+                    <p class="text-gray-600">支持中文和韩文的OCR文字识别，精准提取屏幕内容</p>
+                </div>
+
+                <!-- Feature 2 -->
+                <div class="glass rounded-2xl p-6 hover:shadow-xl hover:shadow-brand-500/20 transition-shadow">
+                    <div class="w-12 h-12 bg-gradient-to-br from-brand-500 to-brand-600 rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-2 text-gray-900">语义相似度</h3>
+                    <p class="text-gray-600">可选的语义相似度检测，更智能的答案匹配</p>
+                </div>
+
+                <!-- Feature 3 -->
+                <div class="glass rounded-2xl p-6 hover:shadow-xl hover:shadow-brand-500/20 transition-shadow">
+                    <div class="w-12 h-12 bg-gradient-to-br from-brand-500 to-brand-600 rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-2 text-gray-900">中韩互译</h3>
+                    <p class="text-gray-600">集成腾讯云翻译服务，支持中韩互译功能</p>
+                </div>
+
+                <!-- Feature 4 -->
+                <div class="glass rounded-2xl p-6 hover:shadow-xl hover:shadow-brand-500/20 transition-shadow">
+                    <div class="w-12 h-12 bg-gradient-to-br from-brand-500 to-brand-600 rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-2 text-gray-900">GPU加速</h3>
+                    <p class="text-gray-600">支持CUDA加速，大幅提升识别和处理速度</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How it Works Section -->
+    <section id="how-it-works" class="py-20 px-4 bg-gradient-to-br from-brand-50 to-red-50">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4 text-gray-900">工作原理</h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">基于ADB、OCR和API服务的自动化答题流程</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Step 1 -->
+                <div class="glass rounded-2xl p-8 text-center">
+                    <div class="w-16 h-16 bg-gradient-to-br from-brand-500 to-brand-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <span class="text-2xl font-bold text-white">1</span>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3 text-gray-900">屏幕截图</h3>
+                    <p class="text-gray-600">使用ADB命令截取手机屏幕，获取答题界面图像</p>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="glass rounded-2xl p-8 text-center">
+                    <div class="w-16 h-16 bg-gradient-to-br from-brand-500 to-brand-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <span class="text-2xl font-bold text-white">2</span>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3 text-gray-900">OCR识别</h3>
+                    <p class="text-gray-600">通过EasyOCR识别屏幕文字，提取问题和选项内容</p>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="glass rounded-2xl p-8 text-center">
+                    <div class="w-16 h-16 bg-gradient-to-br from-brand-500 to-brand-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <span class="text-2xl font-bold text-white">3</span>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3 text-gray-900">智能答题</h3>
+                    <p class="text-gray-600">匹配正确答案并模拟点击，自动完成答题过程</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Installation Section -->
+    <section id="installation" class="py-20 px-4">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4 text-gray-900">安装指南</h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">快速部署和配置您的自动答题环境</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Requirements -->
+                <div class="glass rounded-2xl p-8">
+                    <h3 class="text-2xl font-semibold mb-6 text-gray-900 flex items-center">
+                        <svg class="w-6 h-6 mr-2 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        环境要求
+                    </h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <span class="text-brand-500 mr-3">✓</span>
+                            <span class="text-gray-700">Python 3.10 或更高版本</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-brand-500 mr-3">✓</span>
+                            <span class="text-gray-700">CUDA支持（可选，用于GPU加速）</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-brand-500 mr-3">✓</span>
+                            <span class="text-gray-700">Android设备（需开启USB调试）</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Installation Steps -->
+                <div class="glass rounded-2xl p-8">
+                    <h3 class="text-2xl font-semibold mb-6 text-gray-900 flex items-center">
+                        <svg class="w-6 h-6 mr-2 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                        </svg>
+                        安装步骤
+                    </h3>
+                    <div class="space-y-6">
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 mb-2">步骤 1：克隆项目</p>
+                            <div class="bg-gray-800 text-gray-100 p-4 rounded-lg">
+                                <code class="text-sm">git clone https://github.com/Samge0/dlg_cv_demo.git</code>
+                            </div>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 mb-2">步骤 2：创建环境</p>
+                            <div class="bg-gray-800 text-gray-100 p-4 rounded-lg">
+                                <code class="text-sm">conda create -n dlg_vc_demo python=3.10.13 -y</code>
+                            </div>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 mb-2">步骤 3：安装依赖</p>
+                            <div class="bg-gray-800 text-gray-100 p-4 rounded-lg">
+                                <code class="text-sm">pip install -r requirements.txt</code>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Configuration Section -->
+    <section id="configuration" class="py-20 px-4 bg-gradient-to-br from-brand-50 to-red-50">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4 text-gray-900">配置说明</h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">配置环境变量以启用全部功能</p>
+            </div>
+            <div class="max-w-3xl mx-auto glass rounded-2xl p-8">
+                <p class="text-gray-600 mb-6">创建 `.env` 文件并配置以下环境变量：</p>
+                <div class="space-y-4">
+                    <div class="bg-gray-800 text-gray-100 p-4 rounded-lg">
+                        <p class="text-green-400 mb-2"># 是否调试模式</p>
+                        <code>DEBUG_MODE=False</code>
+                    </div>
+                    <div class="bg-gray-800 text-gray-100 p-4 rounded-lg">
+                        <p class="text-green-400 mb-2"># [可选] 是否启用语义相似度检测</p>
+                        <code>USE_SIMILARITY_DETECTION=False</code>
+                    </div>
+                    <div class="bg-gray-800 text-gray-100 p-4 rounded-lg">
+                        <p class="text-green-400 mb-2"># [可选] 腾讯云翻译配置</p>
+                        <code>TX_SECRET_ID=你的腾讯云SecretId</code>
+                        <code class="block mt-1">TX_SECRET_KEY=你的腾讯云SecretKey</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Usage Section -->
+    <section id="usage" class="py-20 px-4">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4 text-gray-900">使用方法</h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">简单的三步启动自动答题</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Step 1 -->
+                <div class="glass rounded-2xl p-8">
+                    <div class="w-12 h-12 bg-gradient-to-br from-brand-500 to-brand-600 rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3 text-gray-900">启动服务</h3>
+                    <p class="text-gray-600 mb-4">运行服务端程序：</p>
+                    <div class="bg-gray-800 text-gray-100 p-3 rounded-lg">
+                        <code class="text-sm">python server.py</code>
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="glass rounded-2xl p-8">
+                    <div class="w-12 h-12 bg-gradient-to-br from-brand-500 to-brand-600 rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3 text-gray-900">连接设备</h3>
+                    <p class="text-gray-600 mb-4">使用ADB连接手机：</p>
+                    <div class="bg-gray-800 text-gray-100 p-3 rounded-lg">
+                        <code class="text-sm">adb connect &lt;phone_ip:port&gt;</code>
+                    </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="glass rounded-2xl p-8">
+                    <div class="w-12 h-12 bg-gradient-to-br from-brand-500 to-brand-600 rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3 text-gray-900">开始答题</h3>
+                    <p class="text-gray-600 mb-4">运行客户端脚本：</p>
+                    <div class="bg-gray-800 text-gray-100 p-3 rounded-lg">
+                        <code class="text-sm">python client.py</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- API Section -->
+    <section id="api" class="py-20 px-4 bg-gradient-to-br from-brand-50 to-red-50">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4 text-gray-900">API接口</h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">服务默认运行在 http://localhost:9720</p>
+            </div>
+            <div class="max-w-3xl mx-auto glass rounded-2xl p-8">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-semibold text-gray-900">POST /process_image</h3>
+                    <span class="px-3 py-1 bg-gradient-to-br from-red-500 to-red-600 shadow-sm shadow-red-500/30 text-brand-700 text-sm font-medium rounded-full">主要接口</span>
+                </div>
+                <p class="text-gray-600 mb-6">处理图像识别请求</p>
+                
+                <div class="mb-6">
+                    <h4 class="text-lg font-semibold text-gray-900 mb-3">请求体格式</h4>
+                    <div class="bg-gray-800 text-gray-100 p-4 rounded-lg">
+                        <pre class="text-sm overflow-x-auto"><code>{
+  "image_base64": "base64编码的图像数据",
+  "need_jump_info": true,
+  "need_commit_info": true,
+  "custom_dict": {}
+}</code></pre>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <h4 class="text-lg font-semibold text-gray-900 mb-3">参数说明</h4>
+                        <ul class="space-y-2 text-gray-600">
+                            <li class="flex items-start">
+                                <span class="text-brand-500 mr-2">•</span>
+                                <span><code>image_base64</code>: 图像数据</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-brand-500 mr-2">•</span>
+                                <span><code>need_jump_info</code>: 是否需要跳转按钮信息</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-brand-500 mr-2">•</span>
+                                <span><code>need_commit_info</code>: 是否需要提交按钮信息</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-brand-500 mr-2">•</span>
+                                <span><code>custom_dict</code>: 自定义词典</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Docker Section -->
+    <section id="docker" class="py-20 px-4">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4 text-gray-900">Docker部署</h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">使用Docker快速部署服务端和客户端</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Server Docker -->
+                <div class="glass rounded-2xl p-8">
+                    <h3 class="text-2xl font-semibold mb-6 text-gray-900 flex items-center">
+                        <svg class="w-6 h-6 mr-2 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/>
+                        </svg>
+                        服务端部署
+                    </h3>
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 mb-2">GPU版本（推荐）</p>
+                            <div class="bg-gray-800 text-gray-100 p-4 rounded-lg">
+                                <code class="text-xs">docker run -itd --gpus all -p 9720:9720 --name dlg_cv_demo samge/dlg_cv_demo:latest</code>
+                            </div>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 mb-2">CPU版本（速度较慢）</p>
+                            <div class="bg-gray-800 text-gray-100 p-4 rounded-lg">
+                                <code class="text-xs">docker run -itd -p 9720:9720 --name dlg_cv_demo samge/dlg_cv_demo:cpu-latest</code>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Client Docker -->
+                <div class="glass rounded-2xl p-8">
+                    <h3 class="text-2xl font-semibold mb-6 text-gray-900 flex items-center">
+                        <svg class="w-6 h-6 mr-2 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                        </svg>
+                        客户端部署
+                    </h3>
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 mb-2">基础命令</p>
+                            <div class="bg-gray-800 text-gray-100 p-4 rounded-lg">
+                                <code class="text-xs">docker run -itd --name dlg_cv_demo_client samge/dlg_cv_demo:client-latest</code>
+                            </div>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 mb-2">环境变量配置</p>
+                            <ul class="text-sm text-gray-600 space-y-1">
+                                <li>• API_URL: 服务端地址</li>
+                                <li>• PHONE_IP_PORT: 手机IP和端口</li>
+                                <li>• CUSTOM_DICT: 自定义词典</li>
+                                <li>• COMMIT_FILTER_TEXTS: 按钮文本过滤</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section id="faq" class="py-20 px-4 bg-gradient-to-br from-brand-50 to-red-50">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4 text-gray-900">常见问题</h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">解答您可能遇到的问题</p>
+            </div>
+            <div class="max-w-3xl mx-auto space-y-4">
+                <!-- FAQ 1 -->
+                <details class="glass rounded-2xl p-6 cursor-pointer">
+                    <summary class="flex items-center justify-between text-lg font-semibold text-gray-900">
+                        <span>首次运行时需要下载哪些模型文件？</span>
+                        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <p class="mt-4 text-gray-600">首次运行时会自动下载EasyOCR的基础OCR模型。如果启用了语义相似度检测，还需要下载额外的语义模型文件。</p>
+                </details>
+
+                <!-- FAQ 2 -->
+                <details class="glass rounded-2xl p-6 cursor-pointer">
+                    <summary class="flex items-center justify-between text-lg font-semibold text-gray-900">
+                        <span>如何提升识别速度？</span>
+                        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <p class="mt-4 text-gray-600">建议安装CUDA版本的PyTorch以启用GPU加速。根据您的CUDA版本选择合适的安装命令，访问 PyTorch官网 获取详细说明。</p>
+                </details>
+
+                <!-- FAQ 3 -->
+                <details class="glass rounded-2xl p-6 cursor-pointer">
+                    <summary class="flex items-center justify-between text-lg font-semibold text-gray-900">
+                        <span>支持哪些屏幕尺寸的手机？</span>
+                        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <p class="mt-4 text-gray-600">本Demo测试手机的屏幕宽高值为 1264×2780。其他尺寸的手机需要修改 .env 环境变量配置或 server.py 进行适配。</p>
+                </details>
+
+                <!-- FAQ 4 -->
+                <details class="glass rounded-2xl p-6 cursor-pointer">
+                    <summary class="flex items-center justify-between text-lg font-semibold text-gray-900">
+                        <span>是否支持其他语言课程？</span>
+                        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <p class="mt-4 text-gray-600">本Demo仅用于测试某个韩语课程，其他语言课程需要自行适配代码逻辑和OCR识别参数。</p>
+                </details>
+
+                <!-- FAQ 5 -->
+                <details class="glass rounded-2xl p-6 cursor-pointer">
+                    <summary class="flex items-center justify-between text-lg font-semibold text-gray-900">
+                        <span>如何自定义词典匹配？</span>
+                        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <p class="mt-4 text-gray-600">可以通过API接口的 custom_dict 参数传入自定义词典，或在Docker客户端中通过 CUSTOM_DICT 环境变量配置，格式为 JSON 字符串。</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <!-- Screenshots Section -->
+    <section class="py-20 px-4">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4 text-gray-900">相关截图</h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">查看实际运行效果</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="glass rounded-2xl overflow-hidden">
+                    <div class="aspect-[9/16] bg-gradient-to-br from-brand-100 to-red-100 flex items-center justify-center">
+                        <div class="text-center">
+                            <svg class="w-16 h-16 text-brand-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            <p class="text-gray-500">运行界面示例</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass rounded-2xl overflow-hidden">
+                    <div class="aspect-[9/16] bg-gradient-to-br from-brand-100 to-red-100 flex items-center justify-center">
+                        <div class="text-center">
+                            <svg class="w-16 h-16 text-brand-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                            </svg>
+                            <p class="text-gray-500">API响应结果</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass rounded-2xl overflow-hidden">
+                    <div class="aspect-[9/16] bg-gradient-to-br from-brand-100 to-red-100 flex items-center justify-center">
+                        <div class="text-center">
+                            <svg class="w-16 h-16 text-brand-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                            </svg>
+                            <p class="text-gray-500">答题流程演示</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-12 px-4 border-t border-gray-200">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex flex-col md:flex-row items-center justify-between">
+                <div class="flex items-center space-x-2 mb-6 md:mb-0">
+                    <img src="icon.png" alt="多邻国APP自动答题" class="w-8 h-8">
+                    <span class="text-gray-600 font-medium">多邻国APP自动答题</span>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <a href="https://github.com/Samge0/dlg_cv_demo" target="_blank" class="text-gray-500 hover:text-brand-500 transition-colors">
+                        GitHub
+                    </a>
+                    <span class="text-gray-400">MIT License</span>
+                </div>
+            </div>
+            <div class="mt-8 text-center text-gray-500 text-sm">
+                <p>基于 FastAPI + ADB + EasyOCR 构建的自动化答题解决方案</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Smooth scroll for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Mobile menu toggle (for responsive navigation)
+        const mobileMenuButton = document.querySelector('[aria-label="Toggle menu"]');
+        const mobileMenu = document.querySelector('[role="dialog"]');
+
+        if (mobileMenuButton && mobileMenu) {
+            mobileMenuButton.addEventListener('click', () => {
+                const isExpanded = mobileMenuButton.getAttribute('aria-expanded') === 'true';
+                mobileMenuButton.setAttribute('aria-expanded', !isExpanded);
+                mobileMenu.classList.toggle('hidden');
+            });
+        }
+
+        // Add scroll animation for sections
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('section').forEach(section => {
+            section.style.opacity = '0';
+            section.style.transform = 'translateY(20px)';
+            section.style.transition = 'opacity 0.6s ease-out, transform 0.6s ease-out';
+            observer.observe(section);
+        });
+    </script>
+</body>
+</html>

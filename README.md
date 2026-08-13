@@ -2,6 +2,9 @@
 
 一个基于`FastAPI`+`adb`+`easyocr`的多邻国APP自动答题Demo。
 
+
+> 🌐 **[在线宣传页](https://samge0.github.io/dlg_cv_demo/)** — 可视化了解功能特性与工作流程
+
 本Demo仅用于测试其中`某个韩语课程`（其他课程需要自行适配），使用`easyocr`进行OCR识别，使用`fastapi`进行接口封装，使用`adb`进行屏幕截图&模拟点击，完成自动答题。
 
 ![dlg_cv_demo_2](https://github.com/user-attachments/assets/7bb0587f-98df-49a4-829a-b73e9cb97189)
